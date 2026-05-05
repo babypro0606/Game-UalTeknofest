@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <title>Teknofest Arena 1v1</title>
+    <style>
+        body { margin: 0; padding: 0; background-color: #0f0f0f; font-family: 'Segoe UI', sans-serif; color: white; overflow: hidden;}
+        #game-container { position: absolute; top: 0; left: 0; width: 100vw; height: 100vh; display: flex; justify-content: center; align-items: center; }
+        #ui-container { position: fixed; top: 0; left: 0; width: 100vw; height: 100vh; background: #151515; z-index: 1000; display: flex; justify-content: center; align-items: center; flex-direction: column; }
+        .hidden { display: none !important; }
+        .screen-box { background: #222; padding: 40px; border-radius: 12px; border: 2px solid #333; text-align: center; box-shadow: 0 0 20px rgba(0,0,0,0.5); width: 350px;}
+        h1 { color: #0088ff; margin-top: 0; letter-spacing: 1px;}
+        input { padding: 12px; font-size: 16px; text-align: center; margin-bottom: 20px; border-radius: 6px; border: 2px solid #444; background: #111; color: white; outline: none; width: 80%;}
+        button { padding: 12px 20px; font-size: 16px; cursor: pointer; background: #0088ff; color: white; border: none; border-radius: 6px; font-weight: bold; width: 88%; margin-bottom: 10px; transition: 0.2s;}
+        button:hover { background: #0066cc; transform: scale(1.02); }
+        .btn-red { background: #e63946; }
+        .btn-green { background: #2a9d8f; }
+        
+        #player-list { margin-top: 15px; background: #111; padding: 10px; border-radius: 6px; min-height: 100px; border: 1px solid #333; margin-bottom: 20px;}
+        .player-item { padding: 8px; color: #4cc9f0; font-weight: bold; border-bottom: 1px solid #222; cursor: pointer; transition: 0.2s;}
+        .player-item:hover { background: #222; color: #fff; }
+        #esc-menu { position: fixed; top: 50%; left: 50%; transform: translate(-50%, -50%); z-index: 2000; width: 250px; }
+
+        /* Karakter Seçim Ekranı ve Hata Düzenlemeleri */
+        #char-select-screen { width: 450px; }
+        .char-title { margin-top: 0; color: #0088ff; }
+        .char-timer { font-size: 34px; font-weight: bold; color: #fca311; margin-bottom: 5px; }
+        .char-status-msg { color: #aaa; margin-bottom: 25px; }
+        .char-flex { display: flex; justify-content: space-around; margin-bottom: 30px; }
+        .char-box { width: 50px; height: 50px; border-radius: 8px; cursor: pointer; border: 4px solid transparent; transition: 0.2s; box-shadow: 0 0 10px rgba(0,0,0,0.5); }
+        .char-box:hover { transform: scale(1.1); }
+        .char-box.selected { border-color: #fff; transform: scale(1.15); box-shadow: 0 0 20px rgba(255,255,255,0.8); }
+        .char-box.locked { opacity: 0.2; cursor: not-allowed; border-color: transparent; filter: grayscale(100%); }
+        .char-box.locked:hover { transform: scale(1); }
+        
+        .bg-blue { background-color: #0088ff; }
+        .bg-red { background-color: #ff0000; }
+        .bg-green { background-color: #00ff00; }
+        .bg-yellow { background-color: #ffff00; }
+        .bg-purple { background-color: #9d4edd; }
+        .btn-disabled { opacity: 0.5; }
+
+        .result-title { font-size: 40px; margin-bottom: 30px; }
+        .esc-title { margin-top: 0; }
+    </style>
+</head>
+<body>
+
+    <div id="game-container"></div>
+
+    <div id="ui-container">
+        <!-- GİRİŞ -->
+        <div id="login-screen" class="screen-box">
+            <h1>TEKNOFEST ARENA</h1>
+            <input type="text" id="username-input" placeholder="Adını yaz" maxlength="12">
+            <button id="join-btn">Lobiye Katıl</button>
+        </div>
+
+        <!-- LOBİ -->
+        <div id="lobby-screen" class="screen-box hidden">
+            <h2>LOBİ</h2>
+            <div id="player-list">
+                <div style="color: #666; font-size: 12px; margin-bottom: 5px;">Düello için isme tıkla:</div>
+                <div id="online-players-div"></div>
+            </div>
+            <input type="text" id="target-player-input" placeholder="Rakip Adı">
+            <button id="vs-btn" class="btn-red">DÜELLO BAŞLAT</button>
+        </div>
+
+        <div id="waiting-screen" class="screen-box hidden">
+            <h2 style="color: #fca311;">Bekleniyor...</h2>
+        </div>
+
+        <div id="request-screen" class="screen-box hidden">
+            <h2 style="color: #e63946;">MEYDAN OKUMA!</h2>
+            <p><span id="challenger-name" style="color: #0088ff;"></span> seninle savaşmak istiyor!</p>
+            <button id="accept-btn" class="btn-green">Kabul Et</button>
+            <button id="decline-btn" class="btn-red">Reddet</button>
+        </div>
+
+        <!-- KARAKTER SEÇİM EKRANI -->
+        <div id="char-select-screen" class="screen-box hidden">
+            <h2 class="char-title">Karakter Seçimi</h2>
+            <div class="char-timer" id="char-timer">30</div>
+            <p class="char-status-msg" id="char-status-msg">Bir renk seç ve Hazır'a tıkla</p>
+            
+            <div class="char-flex">
+                <div class="char-box bg-blue" data-color="0x0088ff"></div>
+                <div class="char-box bg-red" data-color="0xff0000"></div>
+                <div class="char-box bg-green" data-color="0x00ff00"></div>
+                <div class="char-box bg-yellow" data-color="0xffff00"></div>
+                <div class="char-box bg-purple" data-color="0x9d4edd"></div>
+            </div>
+            
+            <button id="ready-btn" class="btn-green btn-disabled" disabled>HAZIR</button>
+        </div>
+
+        <!-- SONUÇ EKRANI -->
+        <div id="result-screen" class="screen-box hidden">
+            <h1 id="result-title" class="result-title">KAZANDIN!</h1>
+            <button id="return-lobby-btn">Lobiye Dön</button>
+        </div>
+    </div>
+
+    <!-- ESC MENÜSÜ -->
+    <div id="esc-menu" class="screen-box hidden">
+        <h2 class="esc-title">MENÜ</h2>
+        <button id="resume-btn">Devam Et</button>
+        <button id="surrender-btn" class="btn-red">Pes Et (Kaybet)</button>
+    </div>
+
+    <script src="/socket.io/socket.io.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/phaser@3.60.0/dist/phaser.min.js"></script>
+    <script src="game.js"></script>
+</body>
+</html>
